@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>VELMORYX | طلب هودي حسب الطلب</title>
+
+  <style>
+    :root{
+      --bg:#000; --text:#fff; --muted:rgba(255,255,255,.75);
+      --border:rgba(255,255,255,.18); --card:rgba(255,255,255,.06);
+      --radius:16px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial;
+      background:var(--bg);
+      color:var(--text);
+      line-height:1.7;
+    }
+    .wrap{max-width:720px; margin:0 auto; padding:22px}
+    .top{
+      display:flex; justify-content:space-between; align-items:flex-end;
+      gap:12px; margin-bottom:14px;
+    }
+    .brand{font-weight:900; font-size:22px; letter-spacing:.6px}
+    .muted{color:var(--muted); font-size:13px}
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      padding:16px;
+    }
+    label{display:block; margin:12px 0 6px; font-weight:900}
+    input, select, textarea{
+      width:100%;
+      padding:12px;
+      border-radius:14px;
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.03);
+      color:var(--text);
+      outline:none;
+      font-size:15px;
+    }
+    textarea{min-height:110px; resize:vertical}
+    .grid{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+    @media (max-width:680px){ .grid{grid-template-columns:1fr} }
+
+    .prices{
+      margin-top:14px;
+      padding:12px;
+      border-radius:14px;
+      border:1px dashed rgba(255,255,255,.2);
+    }
+    .line{display:flex; justify-content:space-between; font-weight:900}
+    .line + .line{margin-top:8px}
+    .total{
+      border-top:1px dashed rgba(255,255,255,.2);
+      margin-top:10px;
+      padding-top:10px;
+      font-size:18px;
+    }
+
+    .btn{
+      width:100%;
+      margin-top:14px;
+      padding:12px 14px;
+      border-radius:999px;
+      border:0;
+      background:#fff;
+      color:#000;
+      font-weight:900;
+      cursor:pointer;
+    }
+
+    .note{
+      margin-top:10px;
+      padding:10px;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,.18);
+      background:rgba(255,255,255,.02);
+      font-size:13px;
+      color:rgba(255,255,255,.78);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <div class="brand">VELMORYX</div>
+        <div class="muted">هوديز حسب الطلب — أنت تختار الديزاين ومكانه، وأنا أخيط وأطبع</div>
+      </div>
+      <div class="muted">الهودي + الطباعة: <b>4500 دج</b></div>
+    </div>
+
+    <div class="card">
+      <form id="f">
+
+        <label>الاسم</label>
+        <input id="name" required placeholder="اسم الزبون" />
+
+        <label>رقم الزبون</label>
+        <input id="phone" required placeholder="مثال: 0550xxxxxx" />
+
+        <div class="grid">
+          <div>
+            <label>الكمية</label>
+            <input id="qty" type="number" min="1" value="1" required />
+          </div>
+
+          <div>
+            <label>لون الهودي</label>
+            <select id="color" required>
+              <option value="أسود">أسود</option>
+              <option value="أبيض">أبيض</option>
+            </select>
+          </div>
+
+          <div>
+            <label>المقاس</label>
+            <select id="size" required>
+              <option>S</option><option>M</option><option>L</option>
+              <option>XL</option><option>XXL</option>
+            </select>
+          </div>
+
+          <div>
+            <label>مكان الطباعة</label>
+            <select id="placement" required>
+              <option>صدر</option>
+              <option>ظهر</option>
+              <option>كم</option>
+              <option>فوق الجيب</option>
+              <option>مكان آخر (اشرح في الملاحظات)</option>
+            </select>
+          </div>
+        </div>
+
+        <label>الولاية (الشحن) — تم خصم 500 دج من السعر</label>
+        <select id="wilaya" required></select>
+        <div class="muted">* الأسعار المعروضة بعد الخصم.</div>
+
+        <label>ملاحظات</label>
+        <textarea id="notes" placeholder="حجم الديزاين / تعليمات / رابط..."></textarea>
+
+        <div class="prices">
+          <div class="line"><span>سعر الهودي + الطباعة</span><span>4500 دج</span></div>
+          <div class="line"><span>الكمية</span><span id="qtyTxt">1</span></div>
+          <div class="line"><span>الشحن (بعد الخصم)</span><span id="shipTxt">—</span></div>
+          <div class="line total"><span>المجموع</span><span id="totalTxt">—</span></div>
+        </div>
+
+        <button class="btn" type="submit">إرسال الطلب على واتساب</button>
+
+        <div class="note" id="msg">
+          📌 بعد فتح واتساب وإرسال الطلب، يجب إرسال الديزاين كصورة (📎) في نفس المحادثة.
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const BASE = 4500;
+    const DISCOUNT = 500;
+
+    // رقم واتساب: 0557036239 => 213557036239
+    const WA_NUMBER = "213557036239";
+
+    const WILAYAS = [
+      { id: 1, name: "Adrar", raw: 1500 },
+      { id: 2, name: "Chlef", raw: 800 },
+      { id: 3, name: "Laghouat", raw: 1000 },
+      { id: 4, name: "Oum El Bouaghi", raw: 900 },
+      { id: 5, name: "Batna", raw: 900 },
+      { id: 6, name: "Béjaïa", raw: 850 },
+      { id: 7, name: "Biskra", raw: 950 },
+      { id: 8, name: "Béchar", raw: 1200 },
+      { id: 9, name: "Blida", raw: 600 },
+      { id: 10, name: "Bouira", raw: 700 },
+      { id: 11, name: "Tamanrasset", raw: 1800 },
+
+      { id: 12, name: "Tébessa", raw: 900 },
+      { id: 13, name: "Tlemcen", raw: 900 },
+      { id: 14, name: "Tiaret", raw: 850 },
+      { id: 15, name: "Tizi Ouzou", raw: 700 },
+      { id: 16, name: "Alger", raw: 500 },
+      { id: 17, name: "Djelfa", raw: 1000 },
+      { id: 18, name: "Jijel", raw: 900 },
+      { id: 19, name: "Sétif", raw: 850 },
+      { id: 20, name: "Saïda", raw: 900 },
+      { id: 21, name: "Skikda", raw: 900 },
+      { id: 22, name: "Sidi Bel Abbès", raw: 900 },
+
+      { id: 23, name: "Annaba", raw: 900 },
+      { id: 24, name: "Guelma", raw: 950 },
+      { id: 25, name: "Constantine", raw: 850 },
+      { id: 26, name: "Médéa", raw: 700 },
+      { id: 27, name: "Mostaganem", raw: 850 },
+      { id: 28, name: "M'Sila", raw: 850 },
+      { id: 29, name: "Mascara", raw: 850 },
+      { id: 30, name: "Ouargla", raw: 1100 },
+
+      { id: 31, name: "Oran", raw: 850 },
+      { id: 32, name: "El Bayadh", raw: 1200 },
+      { id: 33, name: "Illizi", raw: 2000 },
+      { id: 34, name: "Bordj Bou Arreridj", raw: 800 },
+      { id: 35, name: "Boumerdès", raw: 600 },
+      { id: 36, name: "El Tarf", raw: 950 },
+      { id: 37, name: "Tindouf", raw: 1600 },
+      { id: 38, name: "Tissemsilt", raw: 900 },
+      { id: 39, name: "El Oued", raw: 1100 },
+      { id: 40, name: "Khenchela", raw: 950 },
+      { id: 41, name: "Souk Ahras", raw: 950 },
+
+      { id: 42, name: "Tipaza", raw: 600 },
+      { id: 43, name: "Mila", raw: 900 },
+      { id: 44, name: "Aïn Defla", raw: 800 },
+      { id: 45, name: "Naâma", raw: 1200 },
+      { id: 46, name: "Aïn Témouchent", raw: 850 },
+      { id: 47, name: "Ghardaïa", raw: 1100 },
+      { id: 48, name: "Relizane", raw: 850 },
+      { id: 49, name: "Timimoun", raw: 1400 },
+
+      { id: 55, name: "Touggourt", raw: 1100 },
+      { id: 56, name: "Djanet", raw: 2200 },
+      { id: 57, name: "El M'Ghair", raw: 1100 },
+      { id: 58, name: "El Meniaa", raw: 1100 },
+    ];
+
+    const $ = (id) => document.getElementById(id);
+    const wilayaSel = $("wilaya");
+    const qtyIn = $("qty");
+    const shipTxt = $("shipTxt");
+    const qtyTxt = $("qtyTxt");
+    const totalTxt = $("totalTxt");
+    const msg = $("msg");
+
+    function dz(n){ return `${n} دج`; }
+
+    function fillWilayas(){
+      wilayaSel.innerHTML = "";
+      const ph = document.createElement("option");
+      ph.value=""; ph.textContent="اختر الولاية"; ph.disabled=true; ph.selected=true;
+      wilayaSel.appendChild(ph);
+
+      for(const w of WILAYAS){
+        const opt=document.createElement("option");
+        opt.value=String(w.id);
+        const after=Math.max(0,w.raw-DISCOUNT);
+        opt.textContent=`${w.id}. ${w.name} — ${dz(after)}`;
+        wilayaSel.appendChild(opt);
+      }
+    }
+
+    function getWilaya(){
+      const id=Number(wilayaSel.value);
+      return WILAYAS.find(x=>x.id===id)||null;
+    }
+
+    function calc(){
+      const qty=Math.max(1,Number(qtyIn.value||1));
+      qtyTxt.textContent=String(qty);
+
+      const w=getWilaya();
+      if(!w){ shipTxt.textContent="—"; totalTxt.textContent="—"; return null; }
+
+      const ship=Math.max(0,w.raw-DISCOUNT);
+      const total=(BASE*qty)+ship;
+
+      shipTxt.textContent=dz(ship);
+      totalTxt.textContent=dz(total);
+
+      return {qty,w,ship,total};
+    }
+
+    fillWilayas();
+    qtyIn.addEventListener("input",calc);
+    wilayaSel.addEventListener("change",calc);
+    calc();
+
+    $("f").addEventListener("submit",(e)=>{
+      e.preventDefault();
+      const v=(id)=>$(id).value.trim();
+      const data=calc();
+
+      if(!data){
+        msg.textContent="⚠️ اختر ولاية ليتم حساب الشحن.";
+        return;
+      }
+
+      const text=
+`طلب هودي حسب الطلب (VELMORYX):
+- الاسم: ${v("name")}
+- رقم الزبون: ${v("phone")}
+- الكمية: ${data.qty}
+- اللون: ${v("color")}
+- المقاس: ${v("size")}
+- مكان الطباعة: ${v("placement")}
+- الولاية: ${data.w.id}. ${data.w.name}
+- سعر الهودي + الطباعة: ${BASE} دج
+- الشحن (بعد خصم ${DISCOUNT} دج): ${data.ship} دج
+- المجموع: ${data.total} دج
+- ملاحظات: ${v("notes") || "لا يوجد"}
+
+مهم: بعد فتح واتساب، أرسل الديزاين كصورة (📎) في نفس المحادثة.`;
+
+      window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`,"_blank");
+      msg.textContent="✅ تم فتح واتساب برسالة الطلب.";
+    });
+  </script>
+</body>
+</html>
